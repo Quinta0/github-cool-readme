@@ -49,7 +49,7 @@ SETUP_FIRST=3
 # The spinner's frames: the one below, and the steps' (the star's countdown, the first run's wait).
 SPINNER=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
 
-SETUP_REPO="pedrocatalao/github-cool-readme"
+SETUP_REPO="Quinta0/github-cool-readme"
 SETUP_MAJOR="v1" # the releases this setup takes its steps from: v1 is always the newest
 SETUP_TMP=""     # where the steps were downloaded to, removed at the end
 

@@ -5,7 +5,7 @@ section "Workflow"
 # The template runs on a schedule and on demand; with the cards off, the schedule comes out.
 scheduled="$(mktemp)"; unscheduled="$(mktemp)"
 gh api "repos/$TOOL_REPO/contents/examples/profile-workflow.yml?ref=$REF" -H "Accept: application/vnd.github.raw" \
-  | sed "s#$TOOL_REPO@[A-Za-z0-9._-]*#$TOOL_REPO@$REF#" > "$scheduled"
+  | sed "s#uses: [A-Za-z0-9_.-]*/github-cool-readme@[A-Za-z0-9._-]*#uses: $TOOL_REPO@$REF#" > "$scheduled"
 awk '/^  schedule:/ { print "  # No schedule: the cards are off. Turn one on with setup to bring it back."; next }
   /^    - cron:/ { next } { print }' "$scheduled" > "$unscheduled"
 if $CARDS_OFF; then wanted="$unscheduled" other="$scheduled" runs_when="runs only when you start it, the cards are off"

@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Names and defaults every step uses.
 
-TOOL_REPO="pedrocatalao/github-cool-readme"
-REF="${COOL_README_REF:-v1}"   # the version of the action the workflow uses
+TOOL_REPO="Quinta0/github-cool-readme"
+REF="${COOL_README_REF:-0052bac4cc68359cdbb4a3b7c65c9498d18cb5dd}"   # the action's commit the workflow pins; move it by hand after reviewing a newer one
 WORKFLOW=".github/workflows/cool-readme.yml"
 CONFIG="cool-readme.yml"
 OUT="stats"        # where workflows from before the cards branch commit the cards

@@ -33,7 +33,6 @@ $HAVE_TTY && cols="$(stty size < /dev/tty 2>/dev/null | awk '{print $2}')"
 # GitHub says you haven't starred the repo. That's asked in the background: the title shows, its star
 # lit, without waiting for the answer.
 SHOW_STAR=false; ASK_STAR=false; STAR_PID=""; STAR_ANSWER=""
-$FANCY && [ "${cols:-0}" -ge 44 ] && SHOW_STAR=true
 if $SHOW_STAR && command -v gh >/dev/null; then
   STAR_ANSWER="$(mktemp)"
   ( star_err="$(gh api "user/starred/$TOOL_REPO" --silent 2>&1 >/dev/null)" \
