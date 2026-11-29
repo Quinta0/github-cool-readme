@@ -1,6 +1,6 @@
 import type { Config } from './config.ts';
 import { repoKey } from './repos.ts';
-import { fetchDataUri, type Client } from './github.ts';
+import { GitHubError, fetchDataUri, type Client } from './github.ts';
 import type { ContributionWindow, PullRequest, PullRequestState, Repo, RepoCounts, Snapshot } from './types.ts';
 
 // Commits, pull requests, issues, reviews and the calendar come from GitHub's contributions API,
@@ -186,6 +186,10 @@ export async function collect(client: Client, config: Config, log: (msg: string)
       to: range.to.toISOString(),
       calendar: withCalendar,
     });
+    // A partial error can null the whole user: say what GitHub said instead of crashing on it.
+    if (!res.user) {
+      throw new GitHubError(`no contributions for ${range.from.getUTCFullYear()}: ${client.warnings.join('; ') || 'GitHub returned no user'}`);
+    }
     const c = res.user.contributionsCollection;
     const byRepo: Record<string, RepoCounts> = {};
     const add = (list: (ByRepo | null)[], field: keyof RepoCounts) => {
