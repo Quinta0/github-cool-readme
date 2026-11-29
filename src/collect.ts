@@ -36,7 +36,7 @@ interface ByRepo {
 }
 
 const CONTRIBUTIONS_QUERY = `
-query($login: String!, $from: DateTime!, $to: DateTime!, $calendar: Boolean!) {
+query($login: String!, $from: DateTime!, $to: DateTime!, $calendar: Boolean!, $byRepo: Boolean!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
       totalCommitContributions
@@ -47,16 +47,16 @@ query($login: String!, $from: DateTime!, $to: DateTime!, $calendar: Boolean!) {
       contributionCalendar @include(if: $calendar) {
         weeks { contributionDays { date contributionCount } }
       }
-      commitContributionsByRepository(maxRepositories: 100) {
+      commitContributionsByRepository(maxRepositories: 100) @include(if: $byRepo) {
         contributions { totalCount } repository { ${REPO_FIELDS} ${LANGUAGES} }
       }
-      pullRequestContributionsByRepository(maxRepositories: 100) {
+      pullRequestContributionsByRepository(maxRepositories: 100) @include(if: $byRepo) {
         contributions { totalCount } repository { ${REPO_FIELDS} }
       }
-      pullRequestReviewContributionsByRepository(maxRepositories: 100) {
+      pullRequestReviewContributionsByRepository(maxRepositories: 100) @include(if: $byRepo) {
         contributions { totalCount } repository { ${REPO_FIELDS} }
       }
-      issueContributionsByRepository(maxRepositories: 100) {
+      issueContributionsByRepository(maxRepositories: 100) @include(if: $byRepo) {
         contributions { totalCount } repository { ${REPO_FIELDS} }
       }
     }
@@ -72,10 +72,10 @@ interface ContributionsResult {
       totalIssueContributions: number;
       restrictedContributionsCount: number;
       contributionCalendar?: { weeks: { contributionDays: { date: string; contributionCount: number }[] }[] };
-      commitContributionsByRepository: (ByRepo | null)[];
-      pullRequestContributionsByRepository: (ByRepo | null)[];
-      pullRequestReviewContributionsByRepository: (ByRepo | null)[];
-      issueContributionsByRepository: (ByRepo | null)[];
+      commitContributionsByRepository?: (ByRepo | null)[];
+      pullRequestContributionsByRepository?: (ByRepo | null)[];
+      pullRequestReviewContributionsByRepository?: (ByRepo | null)[];
+      issueContributionsByRepository?: (ByRepo | null)[];
     };
   };
 }
@@ -180,19 +180,20 @@ export async function collect(client: Client, config: Config, log: (msg: string)
   // Contributions: the last 12 months, and every calendar year since you joined.
   let calendar: Snapshot['calendar'] = [];
   const fetchWindow = async (range: { from: Date; to: Date }, withCalendar: boolean): Promise<ContributionWindow> => {
-    const res = await client.query<ContributionsResult>(CONTRIBUTIONS_QUERY, {
-      login,
-      from: range.from.toISOString(),
-      to: range.to.toISOString(),
-      calendar: withCalendar,
-    });
-    // A partial error can null the whole user: say what GitHub said instead of crashing on it.
+    const vars = { login, from: range.from.toISOString(), to: range.to.toISOString(), calendar: withCalendar, byRepo: true };
+    let res = await client.query<ContributionsResult>(CONTRIBUTIONS_QUERY, vars);
+    // An org that blocks the token (e.g. classic tokens) makes GitHub null the whole user when the
+    // per-repo lists reach its repos: then the window's totals alone, without which repos.
+    if (!res.user) {
+      log(`warning: ${range.from.getUTCFullYear()}: GitHub refused the per-repo contributions, counting totals only`);
+      res = await client.query<ContributionsResult>(CONTRIBUTIONS_QUERY, { ...vars, byRepo: false });
+    }
     if (!res.user) {
       throw new GitHubError(`no contributions for ${range.from.getUTCFullYear()}: ${client.warnings.join('; ') || 'GitHub returned no user'}`);
     }
     const c = res.user.contributionsCollection;
     const byRepo: Record<string, RepoCounts> = {};
-    const add = (list: (ByRepo | null)[], field: keyof RepoCounts) => {
+    const add = (list: (ByRepo | null)[] = [], field: keyof RepoCounts) => {
       for (const item of list) {
         if (!item?.repository) continue;
         const key = remember(item.repository);
