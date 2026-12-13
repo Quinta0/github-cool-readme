@@ -8,7 +8,7 @@ ROWS=(private orgs style color background)
 row_name() { case "$1" in color) echo colour ;; private) echo "private repos" ;; orgs) echo "org repos" ;; *) echo "$1" ;; esac; }
 row_values() {
   case "$1" in
-    style) echo "classic oled dotmatrix floating" ;; color) echo "github amber green purple cyan red blue" ;;
+    style) echo "classic oled dotmatrix floating" ;; color) echo "github amber green purple cyan red blue cyber" ;;
     background) echo "none ${S_BG_OWN:+$S_BG_OWN }dark" ;; *) echo "true false" ;;
   esac
 }
@@ -21,7 +21,7 @@ row_label() { # row_label row value: what the value is called on screen
 }
 get_row() { case "$1" in style) echo "$S_STYLE" ;; color) echo "$S_COLOR" ;; background) echo "$S_BG" ;; private) echo "$S_PRIVATE" ;; orgs) echo "$S_ORGS" ;; esac; }
 set_row() { case "$1" in style) S_STYLE="$2" ;; color) S_COLOR="$2" ;; background) S_BG="$2" ;; private) S_PRIVATE="$2" ;; orgs) S_ORGS="$2" ;; esac; }
-panel() { case "$1" in amber) echo 0d0b07 ;; green) echo 070d09 ;; purple) echo 0c0710 ;; cyan) echo 050c0d ;; red) echo 0d0606 ;; blue) echo 05080d ;; *) echo 0d1117 ;; esac; } # panel color: the dark background
+panel() { case "$1" in amber) echo 0d0b07 ;; green) echo 070d09 ;; purple) echo 0c0710 ;; cyan) echo 050c0d ;; red) echo 0d0606 ;; blue) echo 05080d ;; cyber) echo 0b0614 ;; *) echo 0d1117 ;; esac; } # panel color: the dark background
 bg_value() { case "$S_BG" in dark) panel "$S_COLOR" ;; *) echo "$S_BG" ;; esac; } # what background: says
 cycle_row() { # cycle_row row [back]: the next value of a row, or the one before, wrapping around
   local cur v prev="" first="" last="" next="" found=false

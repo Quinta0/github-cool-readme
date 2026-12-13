@@ -1,0 +1,346 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>github-cool-readme montage</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#010409;color:#f0f6fc;
+  font-family:-apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+.layer{position:absolute;inset:0;overflow:hidden}
+.el{position:absolute;left:50%;top:50%;will-change:transform}
+.card{filter:drop-shadow(0 30px 60px rgba(0,0,0,.55))}
+.txt{white-space:nowrap;font-weight:800;letter-spacing:-.045em;line-height:1}
+.grad{background:linear-gradient(90deg,#3fb950,#39c5cf 35%,#58a6ff 65%,#bc8cff);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .08em .12em}
+.chip{font:600 30px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#9198a1;white-space:nowrap}
+.flash{position:absolute;inset:0;background:#fff;pointer-events:none}
+.glow{position:absolute;inset:-20%;pointer-events:none}
+.term{width:1440px;height:820px;background:#0d1117;border:1px solid #30363d;border-radius:18px;box-shadow:0 40px 120px rgba(0,0,0,.7);overflow:hidden}
+.term .bar{height:52px;background:#161b22;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:12px;padding:0 22px}
+.term .bar .ff{margin-left:auto;font:600 22px/1 ui-monospace,Menlo,monospace;color:#e3b341;letter-spacing:.06em}
+.term .screen{font-size:22px;line-height:1.17;padding:22px 36px}
+.term .bar i{width:16px;height:16px;border-radius:50%;display:block}
+.term pre{margin:0;padding:34px 40px;font:25px/1.25 Menlo,ui-monospace,monospace;color:#f0f6fc;white-space:pre}
+.term .art{font-size:46px;line-height:1.0;margin-top:18px;position:relative}
+.caret{display:inline-block;width:.6em;height:1.1em;background:#f0f6fc;vertical-align:-.2em}
+.wall{display:grid;grid-template-columns:repeat(6,640px);gap:44px;width:max-content}
+.wall .card{position:static;filter:none}
+</style></head>
+<body><div id="stage"></div>
+<script>
+const stage = document.getElementById('stage');
+const svg = {}, need = new Set(), clips = [];
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const eo = (x) => (x = cl(x)) >= 1 ? 1 : 1 - Math.pow(2, -10 * x);        // expo out
+const ei = (x) => (x = cl(x)) <= 0 ? 0 : Math.pow(2, 10 * x - 10);         // expo in
+const eio = (x) => (x = cl(x)) < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const N = (style, color, card, mode = 'dark') => { const n = `${style}-${color}-${card}-${mode}`; need.add(n); return n; };
+const HEX = { github: '#3fb950', amber: '#f0a020', green: '#39d353', purple: '#a371f7', cyan: '#39c5cf', red: '#f85149', blue: '#58a6ff', cyber: '#ff2a6d' };
+
+function div(cls, html = '') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; }
+function card(name, width, start) {
+  const h = div('el card'); h.style.width = width + 'px'; h.dataset.start = start;
+  h.sr = h.attachShadow({ mode: 'open' });
+  h.sr.innerHTML = '<style>:host{display:block}svg{display:block;width:100%;height:auto}</style>' + svg[name];
+  return h;
+}
+function txt(html, size, cls = '') { const d = div('el txt ' + cls, html); d.style.fontSize = size + 'px'; return d; }
+function place(el, { x = 0, y = 0, s = 1, o = 1, r = 0, blur = 0 } = {}) {
+  el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+  el.style.opacity = o;
+  if (!el.classList.contains('card')) el.style.filter = blur > .2 ? `blur(${blur}px)` : '';
+  else el.style.filter = blur > .2 ? `blur(${blur}px) drop-shadow(0 30px 60px rgba(0,0,0,.55))` : '';
+}
+function clip(t0, t1, mount, update, z = 0) { clips.push({ t0, t1, mount, update, z, el: null }); }
+function layer(...kids) { const l = div('layer'); for (const k of kids) l.appendChild(k); return l; }
+
+// Slam-in text: scales down into place, then flies through the camera.
+function slam(t0, t1, html, size, { y = 0, cls = '', outAt = .22 } = {}) {
+  clip(t0, t1, () => layer(txt(html, size, cls)), (l, lt) => {
+    const d = t1 - t0, p = eo(lt / .32), q = ei((lt - (d - outAt)) / outAt);
+    place(l.firstChild, { y, s: lerp(1.9, 1, p) * lerp(1, 4.5, q), o: cl(lt / .1) * (1 - q), blur: 24 * (1 - p) + 14 * q });
+  }, 5);
+}
+// A card on its own: in from the right (or zoom), slow push, out to the left.
+function show(t0, dur, name, label, { width = 1320, enter = 'whip', exit = 'whip' } = {}) {
+  clip(t0, t0 + dur, () => layer(card(name, width, t0), Object.assign(div('el chip', label))), (l, lt) => {
+    const W = .17, pin = eo(lt / (enter === 'zoom' ? .55 : W)), pout = exit ? ei((lt - (dur - W)) / W) : 0;
+    let x = 0, s = lerp(1, 1.07, lt / dur), blur = 0;
+    if (enter === 'whip') { x += lerp(2100, 0, pin); blur += 26 * (1 - pin); } else { s *= lerp(1.4, 1, pin); }
+    x -= 2100 * pout; blur += 26 * pout;
+    place(l.children[0], { x, s, blur, o: enter === 'zoom' ? cl(lt / .12) : 1 });
+    const c = l.children[1]; c.style.cssText += ';font:800 64px/1 -apple-system,sans-serif;letter-spacing:-.03em;text-transform:none;color:#f0f6fc';
+    place(c, { x: x * 1.15, y: -400, s: lerp(1.3, 1, eo((lt - .05) / .3)), o: cl((lt - .05) / .1) * (1 - pout) });
+  }, 2);
+}
+
+
+// A small terminal: enough of VT100 for what setup prints (colours, cursor moves, erasing).
+const FG = { 30: '#484f58', 31: '#ff7b72', 32: '#3fb950', 33: '#d29922', 34: '#58a6ff', 35: '#bc8cff', 36: '#39c5cf', 37: '#9198a1',
+  90: '#656c76', 91: '#ffa198', 92: '#56d364', 93: '#e3b341', 94: '#79c0ff', 95: '#d2a8ff', 96: '#56d4dd', 97: '#f0f6fc' };
+class VT {
+  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.r = 0; this.c = 0; this.st = {}; this.cursor = true; this.grid = Array.from({ length: rows }, () => this.blank()); }
+  blank() { return Array.from({ length: this.cols }, () => ({ ch: ' ', st: {} })); }
+  nl() { if (++this.r >= this.rows) { this.grid.shift(); this.grid.push(this.blank()); this.r = this.rows - 1; } }
+  sgr(ps) {
+    if (!ps.length) ps = [0];
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (p === 0) { this.st = {}; continue; }
+      const st = this.st = { ...this.st };
+      if (p === 1) st.b = 1; else if (p === 2) st.d = 1; else if (p === 22) { st.b = 0; st.d = 0; }
+      else if (p === 4) st.u = 1; else if (p === 24) st.u = 0; else if (p === 7) st.inv = 1; else if (p === 27) st.inv = 0;
+      else if (FG[p]) st.fg = FG[p]; else if (p === 39) st.fg = null;
+      else if ((p >= 40 && p <= 47) || (p >= 100 && p <= 107)) st.bg = FG[p - 10]; else if (p === 49) st.bg = null;
+      else if (p === 38 || p === 48) i += ps[i + 1] === 5 ? 2 : 4;
+    }
+  }
+  write(s) {
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '\x1b') {
+        if (s[i + 1] !== '[') { i++; continue; }
+        let j = i + 2; while (j < s.length && !/[A-Za-z@`~]/.test(s[j])) j++;
+        const raw = s.slice(i + 2, j), f = s[j], priv = raw.startsWith('?');
+        const ps = raw.replace('?', '').split(';').filter((x) => x !== '').map(Number), n = ps[0] || 1;
+        i = j;
+        if (priv) { if (ps[0] === 25) this.cursor = f === 'h'; continue; }
+        if (f === 'm') this.sgr(ps);
+        else if (f === 'A') this.r = Math.max(0, this.r - n); else if (f === 'B') this.r = Math.min(this.rows - 1, this.r + n);
+        else if (f === 'C') this.c = Math.min(this.cols - 1, this.c + n); else if (f === 'D') this.c = Math.max(0, this.c - n);
+        else if (f === 'G') this.c = Math.min(this.cols - 1, n - 1);
+        else if (f === 'H') { this.r = Math.min(this.rows - 1, (ps[0] || 1) - 1); this.c = Math.min(this.cols - 1, (ps[1] || 1) - 1); }
+        else if (f === 'K') {
+          const m = ps[0] || 0, row = this.grid[this.r], from = m === 0 ? this.c : 0, to = m === 1 ? this.c + 1 : this.cols;
+          for (let x = from; x < to; x++) row[x] = { ch: ' ', st: {} };
+        } else if (f === 'J') {
+          const m = ps[0] || 0;
+          if (m === 2) this.grid = this.grid.map(() => this.blank());
+          else { for (let x = this.c; x < this.cols; x++) this.grid[this.r][x] = { ch: ' ', st: {} }; for (let y = this.r + 1; y < this.rows; y++) this.grid[y] = this.blank(); }
+        }
+        continue;
+      }
+      if (ch === '\r') { this.c = 0; continue; }
+      if (ch === '\n') { this.nl(); continue; }
+      if (ch === '\b') { this.c = Math.max(0, this.c - 1); continue; }
+      if (ch === '\t') { this.c = Math.min(this.cols - 1, (this.c + 8) & ~7); continue; }
+      if (ch < ' ' || ch === '\x7f') continue;
+      if (this.c >= this.cols) { this.c = 0; this.nl(); }
+      this.grid[this.r][this.c++] = { ch, st: this.st };
+    }
+  }
+  html() {
+    const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return this.grid.map((row, y) => {
+      let out = '', run = '', key = null;
+      const flush = () => { if (run) out += key ? `<span style="${key}">${esc(run)}</span>` : esc(run); run = ''; };
+      row.forEach((cell, x) => {
+        const st = cell.st, cur = this.cursor && y === this.r && x === this.c;
+        let fg = st.fg, bg = st.bg;
+        if (st.inv) [fg, bg] = [bg || '#0d1117', fg || '#f0f6fc'];
+        if (cur) { fg = '#0d1117'; bg = '#f0f6fc'; }
+        const s = (fg ? `color:${fg};` : '') + (bg ? `background:${bg};` : '') + (st.b ? 'font-weight:700;' : '') + (st.d ? 'opacity:.6;' : '') + (st.u ? 'text-decoration:underline;' : '');
+        if (s !== key) { flush(); key = s; }
+        run += cell.ch;
+      });
+      flush();
+      return out;
+    }).join('\n');
+  }
+}
+// Recording time to video time: X times as fast, with the wait for the first run cut out.
+function warp(take, X = 3) {
+  const find = (s) => (take.chunks.find((c) => c.str.includes(s)) || {}).t;
+  const a = find('starting the workflow'), b = find('generated');
+  const cut = (rt) => a !== undefined && rt >= a && rt < b; // the wait for the first run: cut to its end
+  const speed = (rt) => (cut(rt) ? 0 : X);
+  const pts = [[0, 0]]; let v = 0, prev = 0;
+  for (const c of take.chunks) { v += cut(prev) ? 0 : (c.t - prev) / X; prev = c.t; pts.push([c.t, v]); }
+  return {
+    duration: v, speed,
+    at(vt) { // video seconds since the replay began -> recording seconds
+      if (vt <= 0) return -1;
+      for (let i = 1; i < pts.length; i++) if (pts[i][1] >= vt) { const [r0, v0] = pts[i - 1], [r1, v1] = pts[i]; return r0 + (r1 - r0) * ((vt - v0) / ((v1 - v0) || 1)); }
+      return take.end + 1;
+    },
+  };
+}
+
+function build(take) {
+  let t;
+  // A: hook
+  clip(0, 1.6, () => layer(txt('Your GitHub profile,', 132), txt('but alive.', 190, 'grad')), (l, lt) => {
+    const out = ei((lt - 1.35) / .25);
+    const a = eo(lt / .3), b = eo((lt - .4) / .3);
+    place(l.children[0], { y: -95, s: lerp(1.7, 1, a) * lerp(1, 4, out), o: cl(lt / .1) * (1 - out), blur: 22 * (1 - a) + 16 * out });
+    place(l.children[1], { y: 95, s: lerp(2.2, 1, b) * lerp(1, 4, out), o: cl((lt - .4) / .1) * (1 - out), blur: 22 * (1 - b) + 16 * out });
+  }, 5);
+  // B, C: every card
+  show(1.45, 1.5, N('classic', 'github', 'summary'), 'Your year, at a glance', { enter: 'zoom' });
+  t = 2.8;
+  for (const [c, label] of [['languages', 'Languages'], ['contributions', 'Contributions'], ['weekly', 'Weekly rhythm'], ['streaks', 'Streaks'], ['about', 'About you'], ['downloads', 'Most downloaded']]) { show(t, .72, N('classic', 'github', c), label); t += .58; }
+  // D: 4 styles, each with its own cards and colours
+  t += .02;
+  slam(t - .05, t + .7, '4 styles. 8 colours.', 170);
+  t += .6;
+  const looks = [
+    ['classic', 'classic', [['github', 'summary'], ['purple', 'languages'], ['amber', 'streaks']]],
+    ['dotmatrix', 'dot matrix', [['amber', 'weekly'], ['green', 'contributions'], ['red', 'summary']]],
+    ['oled', 'oled', [['purple', 'contributions'], ['cyan', 'streaks'], ['blue', 'weekly']]],
+    ['floating', 'floating', [['cyber', 'summary'], ['red', 'languages'], ['blue', 'weekly']]],
+  ];
+  const SD = 1.5, W = .17;
+  looks.forEach(([style, label, cards], i) => {
+    const t0 = t + i * (SD - .15), last = i === looks.length - 1;
+    const names = cards.map(([c, k]) => N(style, c, k));
+    clip(t0, t0 + SD, () => {
+      const els = names.map((n, j) => card(n, j ? 680 : 900, t0 + j * .08));
+      const name = div('el chip', label); name.style.cssText += ';font:800 72px/1 -apple-system,sans-serif;letter-spacing:-.035em;text-transform:none;color:#f0f6fc';
+      const dots = div('el chip', cards.map(([c]) => `<span style="color:${HEX[c]}">●</span> ${c}`).join('&nbsp;&nbsp;&nbsp;')); dots.style.fontSize = '26px';
+      return layer(...els, name, dots);
+    }, (l, lt) => {
+      const pin = eo(lt / W), pout = last ? ei((lt - (SD - .25)) / .25) : ei((lt - (SD - W)) / W);
+      const x0 = lerp(2100, 0, pin) - (last ? 0 : 2100 * pout), drift = lerp(40, -40, lt / SD), blur = 26 * (1 - pin) + (last ? 0 : 26 * pout);
+      const fade = last ? 1 - pout : 1, zoom = last ? lerp(1, .85, pout) : 1;
+      const pos = [[-430, 10], [505, -185], [505, 205]];
+      cards.forEach((_, j) => {
+        const p = eo((lt - j * .08) / .4);
+        place(l.children[j], { x: (pos[j][0] + x0 + drift * (j ? 1.4 : 1)) * zoom, y: pos[j][1] * zoom, s: lerp(.8, 1, p) * zoom, blur, o: cl((lt - j * .08) / .1) * fade });
+      });
+      place(l.children[3], { x: x0 * 1.2 - 420, y: -420, o: fade, blur });
+      place(l.children[4], { x: x0 * 1.3 - 420, y: 360, o: cl((lt - .25) / .15) * fade, blur });
+    }, 2);
+  });
+  t += looks.length * (SD - .15) + .1;
+  // I: light or dark
+  const i0 = t, lightDark = { dark: N('classic', 'github', 'contributions', 'dark'), light: N('classic', 'github', 'contributions', 'light') };
+  clip(i0, i0 + 1.9, () => {
+    const mk = (mode, bg, ink) => { const l = layer(card(lightDark[mode], 1320, i0), txt('Light or dark.', 120)); l.style.background = bg; l.children[1].style.color = ink; return l; };
+    return layer(mk('dark', '#010409', '#f0f6fc'), mk('light', '#ffffff', '#1f2328'));
+  }, (l, lt) => {
+    const p = eo(lt / .4), out = ei((lt - 1.7) / .2);
+    for (const sub of l.children) {
+      place(sub.children[0], { y: 60, s: lerp(1.3, 1, p) * lerp(1, 1.05, lt / 1.9) * lerp(1, .85, out), o: cl(lt / .1) * (1 - out) });
+      place(sub.children[1], { y: -410, s: lerp(1.4, 1, p), o: cl(lt / .1) * (1 - out) });
+    }
+    // The light half wipes in on a slant, all the way across, then back to half.
+    const w = lt < .95 ? lerp(-.25, 1.25, eio((lt - .25) / .65)) : lerp(1.25, .5, eio((lt - 1.0) / .4));
+    const X = w * 1920, k = 240;
+    l.children[1].style.clipPath = `polygon(0 0, ${X + k}px 0, ${X - k}px 1080px, 0 1080px)`;
+  }, 2);
+  t = i0 + 1.8;
+  // J: the wall
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ss = ['classic', 'dotmatrix', 'oled', 'floating'], cc = Object.keys(HEX), kk = ['summary', 'languages', 'contributions', 'weekly', 'streaks', 'about', 'downloads'];
+  const wallCards = Array.from({ length: 42 }, (_, i) => N(ss[i % 4], cc[Math.floor(rnd() * cc.length)], kk[Math.floor(rnd() * kk.length)]));
+  const j0 = t, Q = new URLSearchParams(location.search), CLEAN = Q.has('clean'), WD = +(Q.get('wall') || 2.8);
+  window.WALL = [j0, j0 + WD];
+  clip(j0, j0 + WD, () => {
+    const w = div('el wall'); wallCards.forEach((n, i) => w.appendChild(card(n, 640, j0 + (i % 6) * .05 + Math.floor(i / 6) * .04)));
+    const scrim = div('glow'); scrim.style.background = 'radial-gradient(ellipse 45% 30% at 50% 50%, rgba(1,4,9,.92), rgba(1,4,9,.55) 60%, transparent)';
+    return layer(w, scrim, txt('Updated by a GitHub Action.', 96), txt('No servers. Just SVG.', 54));
+  }, (l, lt) => {
+    const w = l.children[0], out = CLEAN ? 0 : ei((lt - (WD - .2)) / .2), u = lt * 3.6 / WD;
+    w.style.transform = `translate(-50%,-50%) perspective(1800px) rotateX(${lerp(38, 22, eio(u / 3.6))}deg) rotateZ(-16deg) translateY(${lerp(500, -700, u / 3.6)}px) scale(${lerp(1.6, .95, eo(u / 2.4))})`;
+    w.style.opacity = CLEAN ? 1 : cl(lt / .15) * (1 - out);
+    if (CLEAN) { for (const k of [1, 2, 3]) l.children[k].style.display = 'none'; return; }
+    const a = eo((lt - .35) / .3), b = eo((lt - .6) / .3);
+    l.children[1].style.opacity = cl((lt - .3) / .25) * (1 - out);
+    place(l.children[2], { y: -30, s: lerp(1.5, 1, a), o: cl((lt - .35) / .1) * (1 - out), blur: 16 * (1 - a) });
+    place(l.children[3], { y: 60, s: lerp(1.5, 1, b), o: cl((lt - .6) / .1) * (1 - out), blur: 16 * (1 - b) });
+    l.children[3].style.color = '#9198a1'; l.children[3].style.fontWeight = '600'; l.children[3].style.letterSpacing = '-.02em';
+  }, 2);
+  if (CLEAN) window.ONLY = clips[clips.length - 1];
+  t = j0 + WD - .1;
+  // K: setup, typed, then the recorded run replayed fast
+  const cmd = 'bash <(curl -fsSL https://pedrocatalao.github.io/github-cool-readme/setup.sh)';
+  const k0 = t, TYPE0 = .3, TYPE = .7, REC0 = TYPE0 + TYPE + .15;
+  const play = warp(take, 5);
+  const kd = REC0 + play.duration + 1.1;
+  clip(k0, k0 + kd, () => {
+    const term = div('el term', '<div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><b class="ff"></b></div><pre class="screen"></pre>');
+    return layer(txt('One command to set it up.', 84), term);
+  }, (l, lt) => {
+    const p = eo(lt / .4), a = eo(lt / .3), out = ei((lt - (kd - .2)) / .2);
+    place(l.children[0], { y: -468, s: lerp(1.6, 1, a), o: cl(lt / .1) * (1 - out), blur: 16 * (1 - a) });
+    place(l.children[1], { y: 62, s: lerp(1.2, 1, p) * lerp(1, 1.02, lt / kd) * lerp(1, .9, out), o: cl(lt / .12) * (1 - out) });
+    const vt = new VT(take.cols, take.rows);
+    const n = Math.floor(cl((lt - TYPE0) / TYPE) * cmd.length);
+    vt.write('\x1b[32m❯\x1b[0m ' + cmd.slice(0, n));
+    if (lt > REC0) vt.write('\r\n');
+    const rt = play.at(lt - REC0);
+    for (const c of take.chunks) { if (c.t > rt) break; vt.write(c.str); }
+    if (lt < REC0) vt.cursor = Math.floor(lt * 3) % 2 === 0 || n < cmd.length;
+    const html = vt.html();
+    const scr = l.querySelector('.screen'); if (scr.innerHTML !== html) scr.innerHTML = html;
+    const sp = lt > REC0 && rt < take.end ? play.speed(rt) : 0;
+    l.querySelector('.ff').textContent = sp ? `▶▶ ${sp}×` : '';
+  }, 2);
+  t = k0 + kd - .1;
+  // L: the end
+  const e0 = t, bg = [['oled', 'purple', 'summary'], ['dotmatrix', 'amber', 'weekly'], ['classic', 'github', 'languages'], ['floating', 'cyan', 'contributions'], ['dotmatrix', 'green', 'streaks'], ['classic', 'github', 'about']];
+  const spots = [[-640, -330, -8], [640, -340, 7], [-700, 330, 6], [690, 320, -7], [0, -430, 2], [0, 440, -3]];
+  const endCards = bg.map(([s, c, k]) => N(s, c, k));
+  clip(e0, e0 + 2.9, () => layer(...endCards.map((n) => card(n, 760, e0)),
+    txt('github-cool-readme', 150, 'grad'), txt('Animated cards for your GitHub profile', 52), div('el chip', '★ github.com/pedrocatalao/github-cool-readme')), (l, lt) => {
+    const kids = l.children;
+    bg.forEach((_, i) => {
+      const [x, y, r] = spots[i], p = eo((lt - i * .05) / .6);
+      place(kids[i], { x: x * lerp(1.5, 1, p) + lt * 8 * (i % 2 ? 1 : -1), y: y * lerp(1.5, 1, p), r, s: .9, o: .32 * cl((lt - i * .05) / .2), blur: 3 });
+    });
+    const a = eo(lt / .35), b = eo((lt - .25) / .35), c = eo((lt - .5) / .35);
+    place(kids[6], { y: -50, s: lerp(1.8, 1, a) * lerp(1, 1.03, lt / 2.9), o: cl(lt / .1), blur: 20 * (1 - a) });
+    kids[7].style.color = '#9198a1'; kids[7].style.fontWeight = '500'; kids[7].style.letterSpacing = '-.02em';
+    place(kids[7], { y: 75, s: lerp(1.3, 1, b), o: cl((lt - .25) / .15) });
+    kids[8].style.color = '#e3b341'; kids[8].style.fontSize = '34px'; kids[8].style.letterSpacing = '.04em'; kids[8].style.textTransform = 'none';
+    place(kids[8], { y: 170, s: lerp(1.3, 1, c), o: cl((lt - .5) / .15) });
+  }, 2);
+  window.DURATION = e0 + 2.9;
+  window.STILL = e0 + 2.4; // the end card, settled: the still for reduced motion
+}
+
+window.render = (t) => {
+  for (const c of clips) {
+    if (window.ONLY && c !== window.ONLY) continue;
+    const on = t >= c.t0 && t < c.t1;
+    if (on && !c.el) { c.el = c.mount(); c.el.style.zIndex = c.z; stage.appendChild(c.el); }
+    if (!on && c.el) { c.el.remove(); c.el = null; }
+    if (on) c.update(c.el, t - c.t0, t);
+  }
+  for (const h of stage.querySelectorAll('.card')) {
+    const st = +h.dataset.start;
+    for (const a of h.sr.getAnimations()) { a.pause(); a.currentTime = Math.max(0, t - st) * 1000; }
+  }
+};
+
+window.ready = (async () => {
+  const raw = await (await fetch('setup-take.json')).json(), dec = new TextDecoder();
+  const take = { cols: raw.cols, rows: raw.rows, chunks: raw.out.map(([t, b]) => ({ t, str: dec.decode(Uint8Array.from(atob(b), (ch) => ch.charCodeAt(0)), { stream: true }) })) };
+  take.end = take.chunks[take.chunks.length - 1].t;
+  build(take);
+  // A card it lacks: drawn as nothing, and named, for npm run montage -- <name>.
+  await Promise.all([...need].map(async (n) => {
+    const r = await fetch(`cards/${n}.svg`);
+    if (r.ok) svg[n] = await r.text(); else { svg[n] = ''; console.warn(`montage: no card ${n}: npm run montage -- ${n}`); }
+  }));
+  await document.fonts.ready;
+  const q = new URLSearchParams(location.search);
+  const fit = () => { stage.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; };
+  fit(); addEventListener('resize', fit);
+  if (q.has('t')) { render(+q.get('t')); return DURATION; }
+  if (q.has('capture')) return DURATION; // capture.mjs renders each frame itself
+  // A still frame for reduced motion; otherwise the loop, while it's on screen.
+  const STILL = window.STILL;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { render(STILL); return DURATION; }
+  let at = 0, last = null, visible = true, frame = 0;
+  const tick = (now) => {
+    if (last !== null) at = (at + (now - last) / 1000) % DURATION;
+    last = now; render(at);
+    frame = visible && !document.hidden ? requestAnimationFrame(tick) : 0;
+  };
+  const resume = () => { if (!frame && visible && !document.hidden) { last = null; frame = requestAnimationFrame(tick); } };
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; resume(); }).observe(document.body);
+  document.addEventListener('visibilitychange', resume);
+  resume();
+  return DURATION;
+})();
+</script></body></html>

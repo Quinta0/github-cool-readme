@@ -1,7 +1,7 @@
 // Shared pieces of the display cards: a grid of 3px cells, looks (amber, green, GitHub
 // colours), the panel with optional round LED dots, and keyframe helpers.
 
-import { PALETTE, THEMES, type Color, type Mode } from '../palette.ts';
+import { PALETTE, THEMES, type Color, type Mode, type Shades } from '../palette.ts';
 import { esc } from '../text.ts';
 
 export const PITCH = 3;
@@ -39,10 +39,10 @@ export interface Look {
  */
 export function look(color: Color, mode: Mode, panel = true): Look {
   if (color !== 'github') {
-    const d = PALETTE[color].display;
+    const d: Shades = PALETTE[color].display;
     return !panel && mode === 'light'
-      ? { lit: d.dark, accent: d.dark, shine: d.deep, dim: 0.65, panel: null, unlit: d.dark, unlitOpacity: 0.1 }
-      : { lit: d.bright, accent: d.bright, shine: d.shine, dim: 0.55, panel: d.panel, unlit: d.bright, unlitOpacity: d.unlit };
+      ? { lit: d.text?.dark ?? d.dark, accent: d.dark, shine: d.deep, dim: 0.65, panel: null, unlit: d.dark, unlitOpacity: 0.1 }
+      : { lit: d.text?.bright ?? d.bright, accent: d.bright, shine: d.shine, dim: 0.55, panel: d.panel, unlit: d.bright, unlitOpacity: d.unlit };
   }
   // github: GitHub's Primer colours, on a transparent background, per light or dark theme.
   const t = THEMES[mode];

@@ -9,7 +9,7 @@
 <meta name="description" content="Animated SVG stats cards for your GitHub profile README, made by a GitHub Action. They look like GitHub made them.">
 <meta property="og:title" content="github-cool-readme">
 <meta property="og:description" content="Animated stats cards for your GitHub profile README. They look like GitHub made them.">
-<meta property="og:image" content="https://pedrocatalao.github.io/github-cool-readme/montage.gif">
+<meta property="og:image" content="https://pedrocatalao.github.io/github-cool-readme/montage.png">
 <style>
 :root {
   --bg: #05070b; --panel: rgba(22, 27, 34, .55); --panel-solid: #0d1117; --line: rgba(240, 246, 252, .09); --line-2: rgba(240, 246, 252, .16);
@@ -85,6 +85,7 @@ h1, h2, .lead, .sub { text-wrap: balance; }
 .window .bar i { width: 11px; height: 11px; border-radius: 50%; display: block; }
 .window .bar span { margin: 0 auto; transform: translateX(-26px); font-size: 12px; color: var(--dim); }
 .window img { display: block; width: 100%; height: auto; }
+.window iframe.montage { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #010409; }
 
 
 /* Sections */
@@ -183,7 +184,7 @@ footer a { color: var(--muted); }
     <div class="reel">
       <div class="window">
         <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>github.com/you</span></div>
-        <img src="montage.gif" width="720" height="405" alt="The cards in their four styles and seven colours, then setup running in a terminal">
+        <iframe class="montage" src="montage/" title="The cards in their four styles and eight colours, then setup running in a terminal"></iframe>
       </div>
     </div>
   </div>
@@ -212,7 +213,7 @@ footer a { color: var(--muted); }
   <section id="styles">
     <div class="wrap">
       <span class="eyebrow grad">Styles</span>
-      <h2>Four styles. Seven colours.</h2>
+      <h2>Four styles. Eight colours.</h2>
       <p class="sub">Every card in every style and colour, on a transparent background or a panel of your own colour.</p>
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" aria-selected="true" data-look="classic">Classic</button>

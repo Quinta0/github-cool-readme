@@ -22,6 +22,8 @@ export interface Theme {
   highlight: string;
   /** Words marked *like this* in the about card's text. */
   emphasis: string;
+  /** A neon glow around everything drawn, this blurry (an SVG blur's deviation); none if unset. */
+  glow?: number;
 }
 
 // GitHub's own Primer colors, so the cards sit naturally on the profile page.
@@ -54,8 +56,11 @@ export const THEMES: Record<Mode, Theme> = {
   },
 };
 
-/** What a colour changes on the classic cards: the ring, the weekly bars, the streaks highlight. */
-export type Tint = Pick<Theme, 'accent' | 'heat' | 'highlight'>;
+/**
+ * What a colour changes on the classic cards: the ring, the weekly bars, the streaks highlight; and,
+ * for a colour that restyles the whole card, any other of GitHub's colours.
+ */
+export type Tint = Pick<Theme, 'accent' | 'heat' | 'highlight'> & Partial<Theme>;
 
 /**
  * A colour on the display cards: bright on its dark panel, and for a light page without the panel a
@@ -69,6 +74,8 @@ export interface Shades {
   deep: string;
   /** Opacity of the unlit dots on the panel. */
   unlit: number;
+  /** A second colour for text, on the panel and on a light page; otherwise text is lit like the rest. */
+  text?: { bright: string; dark: string };
 }
 
 export interface Colour {
@@ -122,6 +129,26 @@ export const PALETTE = {
       dark: { accent: '#4493f8', heat: ['#0c2d6b', '#1158c7', '#388bfd', '#79c0ff'], highlight: '#4493f8' },
     },
     display: { bright: '#4da3ff', shine: '#e3f0ff', panel: '#05080d', dark: '#0969da', deep: '#0a3069', unlit: 0.1 },
+  },
+  // Two neons: magenta for rings, bars and graphs, cyan for text, on a violet-black panel. Classic:
+  // the whole card restyled the same way, not just its highlights: cyan text (dimmer for the
+  // secondary), magenta headers and lines, glowing on a dark page; the greens become magenta, deep
+  // to bright, and the busiest cyan.
+  cyber: {
+    classic: {
+      light: {
+        text: '#0b2e33', secondary: '#2f7f89', muted: '#c4005a', border: '#f0b3cc', track: '#f7d9e4', neutral: '#8aa5aa',
+        accent: '#d6005f', heat: ['#ffc2d6', '#ff6b9a', '#d6005f', '#00707a'], highlight: '#00707a', emphasis: '#c4005a',
+      },
+      dark: {
+        text: '#5ef3ff', secondary: '#3fb0bd', muted: '#ff4f8b', border: '#ff2a6d', track: '#4a1530', neutral: '#3d6b73',
+        accent: '#ff2a6d', heat: ['#4a1530', '#8f1a45', '#ff2a6d', '#05d9e8'], highlight: '#05d9e8', emphasis: '#ff2a6d', glow: 1.5,
+      },
+    },
+    display: {
+      bright: '#ff2a6d', shine: '#e8feff', panel: '#0b0614', dark: '#c4005a', deep: '#004d55', unlit: 0.1,
+      text: { bright: '#05d9e8', dark: '#007c89' },
+    },
   },
 } satisfies Record<string, Colour>;
 

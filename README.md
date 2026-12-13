@@ -55,7 +55,7 @@ The summary's ring is your share of active days; `ring: github` under `cards: su
 </picture>
 </p>
 
-With `color: amber`, `green`, `purple`, `cyan`, `red` or `blue`, the weekly bars, the streaks highlight, the summary's ring and the about card's marked words take that colour.
+With `color: amber`, `green`, `purple`, `cyan`, `red`, `blue` or `cyber`, the weekly bars, the streaks highlight, the summary's ring and the about card's marked words take that colour.
 
 ```yaml
 show: [streaks, weekly]
@@ -77,7 +77,7 @@ look:
 
 ## Dot matrix, floating and OLED cards
 
-The same numbers as pinball-style displays: big readable text in a dot font, one item at a time with pinball transitions. `style: dotmatrix` draws them in round LEDs over a faint grid of unlit ones; `style: floating` in the same round LEDs with no grid, so they float on the panel or the page; `style: oled` in square pixels. Their colour is GitHub's (the default), amber, green, purple, cyan, red or blue, on a transparent background or a colour of your own.
+The same numbers as pinball-style displays: big readable text in a dot font, one item at a time with pinball transitions. `style: dotmatrix` draws them in round LEDs over a faint grid of unlit ones; `style: floating` in the same round LEDs with no grid, so they float on the panel or the page; `style: oled` in square pixels. Their colour is GitHub's (the default), amber, green, purple, cyan, red, blue or cyber, on a transparent background or a colour of your own.
 
 **Amber**, on a dark panel: the orange of a plasma display.
 
@@ -210,7 +210,7 @@ count:
 
 look:
   style: classic          # classic, oled (square pixels), dotmatrix (round LEDs) or floating (round LEDs, no grid)
-  color: github           # GitHub's blue and greens; amber, green, purple, cyan, red or blue: what highlights
+  color: github           # GitHub's blue and greens; amber, green, purple, cyan, red, blue or cyber: what highlights
   animations: true        # false: still cards
   background: none        # the page shows through (amber and green go darker on light pages), or a colour
                           # without #, like 030506: the same for every viewer, the text in shades that suit it

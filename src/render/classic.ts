@@ -2,7 +2,7 @@
 // the card font, and the animations: fading in and scrolling a page at a time.
 import type { Config } from '../config.ts';
 import { H, W } from '../display/dmd.ts';
-import { PALETTE, THEMES, type Color, type Mode, type Theme } from '../palette.ts';
+import { PALETTE, THEMES, type Color, type Mode, type Theme, type Tint } from '../palette.ts';
 import { esc, marked } from '../text.ts';
 
 export type { Theme } from '../palette.ts';
@@ -10,9 +10,9 @@ export type { Theme } from '../palette.ts';
 /** The classic cards' colours for a mode, in `color`: github leaves GitHub's own. */
 export function themeFor(mode: Mode, color: Color): Theme {
   if (color === 'github') return THEMES[mode];
-  const tint = PALETTE[color].classic[mode];
-  // A colour's marked words are in its highlight, which reads as text on either page.
-  return { ...THEMES[mode], ...tint, emphasis: tint.highlight };
+  const tint: Tint = PALETTE[color].classic[mode];
+  // A colour's marked words are in its highlight, which reads as text on either page, unless it has its own.
+  return { ...THEMES[mode], ...tint, emphasis: tint.emphasis ?? tint.highlight };
 }
 
 // Every card is a W x H file, 450 x 219 like the displays, and is shown 400 wide in a README, so two
@@ -138,9 +138,18 @@ export function card(o: CardOptions): string {
   .icon { fill: ${t.secondary}; }${config.look.animations ? ANIMATIONS : ''}${o.css ?? ''}
 </style>
 <rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="6" fill="${bg}" stroke="${stroke}"/>
-${o.body}
+${t.glow ? glowing(o.body, t.glow) : o.body}
 </svg>
 `;
+}
+
+/** A neon glow: the card's content over a blurred copy of itself, so each thing glows in its own colour, faintly. */
+function glowing(body: string, deviation: number): string {
+  return (
+    `<filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${CARD_HEIGHT}">` +
+    `<feGaussianBlur stdDeviation="${deviation}"/><feComponentTransfer result="blur"><feFuncA type="linear" slope="0.5"/></feComponentTransfer><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>\n` +
+    `<g filter="url(#glow)">${body}</g>`
+  );
 }
 
 /** How long a page of a scrolling list stays in view, and how long it takes to scroll to the next. */

@@ -50,18 +50,35 @@ ask_token() { # ask_token: a new classic token, checked, then stored as the secr
   unset TOKEN
   report stored "the token as $SECRET"
 }
-token_rejected() { # token_rejected run_id: did that run fail on the token?
-  gh run view "$1" -R "$PROFILE" --log-failed 2>/dev/null \
-    | grep -Eq 'the token was rejected|set GITHUB_TOKEN|not been granted the required scopes'
+token_rejected() { # token_rejected run_id: did that run fail on the token? Its jobs' errors say.
+  # The errors, not the log: gh run view --log can come back empty.
+  local job
+  for job in $(gh api "repos/$PROFILE/actions/runs/$1/jobs" --jq '.jobs[] | select(.conclusion == "failure") | .id' 2>/dev/null); do
+    gh api "repos/$PROFILE/check-runs/$job/annotations" --jq '.[].message' 2>/dev/null \
+      | grep -Eq 'the token was rejected|set GITHUB_TOKEN|not been granted the required scopes' && return 0
+  done
+  return 1
 }
-
-# A secret can't be read back, so a token that's set isn't asked about: the first run uses it, and
-# asks for a new one if it fails on it.
+last_run_rejected() { # last_run_rejected: did the workflow's last finished run fail on the token?
+  local id
+  id="$(gh run list -R "$PROFILE" -w "$(basename "$WORKFLOW")" -L 1 --status completed --json databaseId,conclusion \
+    --jq '.[] | select(.conclusion == "failure") | .databaseId' 2>/dev/null || true)"
+  [ -n "$id" ] && token_rejected "$id"
+}
+# A secret can't be read back, so a token that's set is only asked about when the last run failed on
+# it (it expired, was revoked or lacks a scope); otherwise the first run uses it, and asks for a new
+# one if it fails on it.
 section "Token"
-if gh secret list -R "$PROFILE" 2>/dev/null | awk '{print $1}' | grep -qx "$SECRET"; then
-  report ok "your token is set"
-else
+if ! gh secret list -R "$PROFILE" 2>/dev/null | awk '{print $1}' | grep -qx "$SECRET"; then
   report missing "$SECRET: a classic token with the repo, read:org and read:user scopes"
   note "it lets the cards count your private and organization work"
   if $DRY_RUN; then report "dry run" "would ask for a token and store it as $SECRET"; else ask_token; fi
+elif last_run_rejected; then
+  report failed "your token: the last run couldn't use it; it expired, was revoked or lacks a scope"
+  if $DRY_RUN; then report "dry run" "would ask for a new token and store it as $SECRET"
+  elif yesno "Replace it?" y; then ask_token
+  else report kept "the token; the cards won't update until it's replaced"
+  fi
+else
+  report ok "your token is set"
 fi

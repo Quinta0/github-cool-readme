@@ -18,7 +18,8 @@
     "release": "bash scripts/release.sh",
     "typecheck": "tsc",
     "preview": "node scripts/preview.ts",
-    "examples": "node scripts/examples.ts"
+    "examples": "node scripts/examples.ts",
+    "montage": "node scripts/montage-cards.ts"
   },
   "dependencies": {
     "@primer/octicons": "^19.42.0",
