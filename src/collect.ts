@@ -1,5 +1,5 @@
 import type { Config } from './config.ts';
-import { repoKey } from './repos.ts';
+import { countable, repoKey } from './repos.ts';
 import { fetchDataUri, type Client } from './github.ts';
 import type { ContributionWindow, PullRequest, PullRequestState, Repo, RepoCounts, Snapshot } from './types.ts';
 
@@ -99,6 +99,18 @@ export function yearRanges(createdAt: Date, now: Date): { from: Date; to: Date }
   return ranges;
 }
 
+/**
+ * Your commits in a repo in a window, from its history: the larger of that and what the
+ * contributions API listed wins, and the window's total grows by the difference.
+ */
+export function addHistoryCommits(window: ContributionWindow, key: string, commits: number): number {
+  const listed = window.byRepo[key]?.commits ?? 0;
+  if (commits <= listed) return 0;
+  (window.byRepo[key] ??= { commits: 0, pullRequests: 0, reviews: 0, issues: 0 }).commits = commits;
+  window.totals.commits += commits - listed;
+  return commits - listed;
+}
+
 async function inBatches<T, R>(items: T[], size: number, fn: (batch: T[]) => Promise<R[]>): Promise<R[]> {
   const out: R[] = [];
   for (let i = 0; i < items.length; i += size) out.push(...(await fn(items.slice(i, i + size))));
@@ -114,6 +126,10 @@ export async function collect(client: Client, config: Config, log: (msg: string)
   const repos: Record<string, Repo> = {};
   const avatarUrls: Record<string, string> = {};
 
+  const repoRef = (key: string) => {
+    const [owner, name] = repos[key].nameWithOwner.split('/');
+    return `repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)})`;
+  };
   const remember = (raw: RawRepo): string => {
     const key = raw.nameWithOwner.toLowerCase();
     const languages = raw.languages?.edges.map((e) => ({ name: e.node.name, color: e.node.color, size: e.size }));
@@ -146,8 +162,8 @@ export async function collect(client: Client, config: Config, log: (msg: string)
     log(`note: the token belongs to ${viewer.login}, so only ${login}'s public work is visible`);
   }
   const { user } = await client.query<{
-    user: { login: string; name: string | null; createdAt: string; organizations: { nodes: { login: string }[] } } | null;
-  }>(`query($login: String!) { user(login: $login) { login name createdAt organizations(first: 100) { nodes { login } } } }`, { login });
+    user: { id: string; login: string; name: string | null; createdAt: string; organizations: { nodes: { login: string }[] } } | null;
+  }>(`query($login: String!) { user(login: $login) { id login name createdAt organizations(first: 100) { nodes { login } } } }`, { login });
   if (!user) throw new Error(`GitHub user "${login}" not found`);
   login = user.login;
   const orgs = user.organizations.nodes.map((o) => o.login.toLowerCase());
@@ -255,6 +271,74 @@ export async function collect(client: Client, config: Config, log: (msg: string)
   }
   log(`${pullRequests.length} pull requests`);
 
+  // count: history: commits again, from each repo's default branch. GitHub's graph credits a commit
+  // only if its email was on your account when it was pushed, so commits made with an email you
+  // added later are missing there; history matches every email on your account now. Repos: all you
+  // own, collaborate on or reach through an organization, and every one seen above, but no forks (as
+  // on GitHub) and none the count settings leave out. Restricted contributions stay out: those repos
+  // can't be read. Per repo and window, the larger count wins.
+  if (config.count.history) {
+    // Organization repos are listed only with both affiliations set.
+    const affiliations = '[OWNER, COLLABORATOR, ORGANIZATION_MEMBER]';
+    for (let after: string | null = null; ; ) {
+      const res: { user: { repositories: { pageInfo: PageInfo; nodes: RawRepo[] } } } = await client.query(
+        `query($login: String!, $after: String) { user(login: $login) {
+          repositories(first: 100, after: $after, isFork: false, affiliations: ${affiliations}, ownerAffiliations: ${affiliations}) {
+            pageInfo { hasNextPage endCursor } nodes { ${REPO_FIELDS} ${LANGUAGES} } } } }`,
+        { login, after },
+      );
+      for (const raw of res.user.repositories.nodes) remember(raw);
+      if (!res.user.repositories.pageInfo.hasNextPage) break;
+      after = res.user.repositories.pageInfo.endCursor;
+    }
+    const scanned = Object.keys(repos).filter((k) => !repos[k].isFork && countable(repos[k], orgs, config.count));
+    // Your commits' dates, newest first, sorted into the windows here: one history per repo, not one per window.
+    const windows = [last12Months, ...allTime].map((w) => ({ w, from: Date.parse(w.from), to: Date.parse(w.to) }));
+    type History = { nodes: { authoredDate: string }[]; pageInfo: PageInfo };
+    type Branches = Record<string, { defaultBranchRef: { target: { history?: History } } | null } | null>;
+    const history = (after: string | null) =>
+      `defaultBranchRef { target { ... on Commit { history(first: 100, after: ${after ? JSON.stringify(after) : 'null'}, author: { id: $id }) {
+        nodes { authoredDate } pageInfo { hasNextPage endCursor } } } } }`;
+    let found = 0;
+    const scan = async (batch: string[]) => {
+      const data = await client.query<Branches>(
+        `query($id: ID!) {\n${batch.map((k, i) => `r${i}: ${repoRef(k)} { ${history(null)} }`).join('\n')}\n}`,
+        { id: user.id },
+      );
+      for (const [i, key] of batch.entries()) {
+        const dates: number[] = [];
+        let page = data[`r${i}`]?.defaultBranchRef?.target.history;
+        while (page) {
+          dates.push(...page.nodes.map((n) => Date.parse(n.authoredDate)));
+          if (!page.pageInfo.hasNextPage) break;
+          const next: Branches = await client.query(`query($id: ID!) { r: ${repoRef(key)} { ${history(page.pageInfo.endCursor)} } }`, {
+            id: user.id,
+          });
+          page = next.r?.defaultBranchRef?.target.history;
+        }
+        for (const { w, from, to } of windows) {
+          const added = addHistoryCommits(w, key, dates.filter((d) => d >= from && d <= to).length);
+          if (w !== last12Months) found += added;
+        }
+      }
+    };
+    await inBatches(scanned, 20, async (batch) => {
+      try {
+        await scan(batch);
+      } catch {
+        // A big repo, searched for your commits, can make its whole batch fail: then one at a time,
+        // and a repo that still fails keeps GitHub's count. Counting again adds nothing twice.
+        for (const key of batch) {
+          await scan([key]).catch((err) =>
+            log(`warning: could not count your commits in ${repos[key].nameWithOwner}: ${err instanceof Error ? err.message : String(err)}`),
+          );
+        }
+      }
+      return [];
+    });
+    log(`History: ${scanned.length} repo(s) scanned, ${found} commit(s) GitHub's graph missed`);
+  }
+
   // Stars received in the last 12 months: stargazers newest first, until one is older than the window.
   const since = last12.from.toISOString();
   const recentStars: Record<string, number> = {};
@@ -263,10 +347,6 @@ export async function collect(client: Client, config: Config, log: (msg: string)
   const stargazers = (after: string | null) =>
     `stargazers(first: 100, after: ${after ? JSON.stringify(after) : 'null'}, orderBy: { field: STARRED_AT, direction: DESC }) {
       edges { starredAt } pageInfo { hasNextPage endCursor } }`;
-  const repoRef = (key: string) => {
-    const [owner, name] = repos[key].nameWithOwner.split('/');
-    return `repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)})`;
-  };
   await inBatches(starred, 20, async (batch) => {
     const data = await client.query<Record<string, { stargazers: Stargazers } | null>>(
       `query {\n${batch.map((k, i) => `r${i}: ${repoRef(k)} { ${stargazers(null)} }`).join('\n')}\n}`,
