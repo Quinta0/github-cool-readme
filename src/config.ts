@@ -31,6 +31,8 @@ export interface Config {
     private: boolean;
     /** Repositories of organizations you belong to. */
     orgs: boolean;
+    /** Also old commits made with an email added to the account later, which GitHub's graph misses: from the repos' default branches. */
+    retroactive: boolean;
   };
   look: {
     /** classic: GitHub-style cards. oled: displays of square pixels. dotmatrix: of round LEDs, over the unlit ones. floating: round LEDs alone. */
@@ -54,7 +56,7 @@ export interface Config {
 export const DEFAULT_CONFIG: Config = {
   user: null,
   show: [...DEFAULT_CARDS],
-  count: { private: true, orgs: true },
+  count: { private: true, orgs: true, retroactive: false },
   look: { style: 'classic', color: 'github', animations: true, background: 'none', border: false },
   cards: Object.fromEntries(CARD_DEFS.map((c) => [c.name, c.settings])) as CardSettings,
 };
@@ -62,7 +64,7 @@ export const DEFAULT_CONFIG: Config = {
 const SHAPE: Shape = {
   user: 'string?',
   show: 'string[]',
-  count: { private: 'boolean', orgs: 'boolean' },
+  count: { private: 'boolean', orgs: 'boolean', retroactive: 'boolean' },
   look: { style: 'string', color: 'string', animations: 'boolean', background: 'string', border: 'boolean' },
   cards: Object.fromEntries(CARD_DEFS.map((c) => [c.name, c.shape])),
 };

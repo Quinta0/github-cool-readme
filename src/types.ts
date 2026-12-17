@@ -33,7 +33,10 @@ export interface ContributionWindow {
   totals: RepoCounts;
   /** Contributions the token cannot see (e.g. repos you lost access to), of unknown type. */
   restricted: number;
-  /** Lowercase nameWithOwner -> counts. GitHub lists at most 100 repos per type and window. */
+  /**
+   * Lowercase nameWithOwner -> counts. GitHub lists at most 100 repos per type and window. With
+   * count: retroactive, commits found in the repos' histories too, in the repos the count settings let count.
+   */
   byRepo: Record<string, RepoCounts>;
 }
 
