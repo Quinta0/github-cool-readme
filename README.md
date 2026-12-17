@@ -161,12 +161,12 @@ look:
 ## Where the numbers come from
 
 - Commits, pull requests, issues, reviews: GitHub's contributions API, with the same rules as the contribution graph on your profile. Without the token's `read:user` scope it hides private work.
-- With `count: history: true`, commits are also counted in the default branch of every repo you own, collaborate on or reach through an organization, and every repo you contributed to, by every email on your account: GitHub's graph misses commits made with an email you added after you pushed them. For each repo the higher count is used. Forks don't count, and the repos `private` and `orgs` leave out aren't looked at.
+- With `count: retroactive: true`, old commits made with an email you added to GitHub later count too: GitHub's graph only credits a commit to you if its email was on your account when it was pushed. They're counted on the default branch of every repo you own, collaborate on or reach through an organization, and every repo you contributed to, by every email on your account now; for each repo the higher count is used. Forks don't count, and the repos `private` and `orgs` leave out aren't looked at.
 - Notable contributions: your list of pull requests.
 - Stars: the current total on your repos (forks left out), and how many of those were given in the last 12 months.
 - Downloads: each of your releases' files counts its downloads, for all time. Deleting a release, or a file, takes its downloads with it.
 - An action's users: GitHub's code search, for other people's workflows that name it (`owner/repo`). It only sees public repos, and is approximate; the 20 most starred of your actions are counted.
-- Active days, weekly rhythm, streaks: your contribution calendar. The `count` settings can't filter it, nor add the commits `history` finds.
+- Active days, weekly rhythm, streaks: your contribution calendar. The `count` settings can't filter it, nor add the commits `retroactive` finds.
 
 Repos you can no longer access (e.g. a former employer's) can't be counted.
 
@@ -208,8 +208,7 @@ show: [summary, languages, contributions, weekly]   # the cards, in README order
 count:
   private: true           # private repos in the numbers
   orgs: true              # repos of organizations you belong to
-  history: false          # also count commits on default branches that GitHub's graph misses, like ones made
-                          # with an email you added later; streaks, active days and weekly rhythm still miss them
+  retroactive: false      # also count old commits made with an email you added to GitHub later (slower)
 
 look:
   style: classic          # classic, oled (square pixels), dotmatrix (round LEDs) or floating (round LEDs, no grid)

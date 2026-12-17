@@ -35,7 +35,7 @@ export interface ContributionWindow {
   restricted: number;
   /**
    * Lowercase nameWithOwner -> counts. GitHub lists at most 100 repos per type and window. With
-   * count: history, commits found in the repos' histories too, in the repos the count settings let count.
+   * count: retroactive, commits found in the repos' histories too, in the repos the count settings let count.
    */
   byRepo: Record<string, RepoCounts>;
 }

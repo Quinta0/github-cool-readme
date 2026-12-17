@@ -271,13 +271,13 @@ export async function collect(client: Client, config: Config, log: (msg: string)
   }
   log(`${pullRequests.length} pull requests`);
 
-  // count: history: commits again, from each repo's default branch. GitHub's graph credits a commit
+  // count: retroactive: commits again, from each repo's default branch. GitHub's graph credits a commit
   // only if its email was on your account when it was pushed, so commits made with an email you
   // added later are missing there; history matches every email on your account now. Repos: all you
   // own, collaborate on or reach through an organization, and every one seen above, but no forks (as
   // on GitHub) and none the count settings leave out. Restricted contributions stay out: those repos
   // can't be read. Per repo and window, the larger count wins.
-  if (config.count.history) {
+  if (config.count.retroactive) {
     // Organization repos are listed only with both affiliations set.
     const affiliations = '[OWNER, COLLABORATOR, ORGANIZATION_MEMBER]';
     for (let after: string | null = null; ; ) {
@@ -292,51 +292,60 @@ export async function collect(client: Client, config: Config, log: (msg: string)
       after = res.user.repositories.pageInfo.endCursor;
     }
     const scanned = Object.keys(repos).filter((k) => !repos[k].isFork && countable(repos[k], orgs, config.count));
-    // Your commits' dates, newest first, sorted into the windows here: one history per repo, not one per window.
+    // First, per repo, how many commits its history holds in all: if no more than GitHub's graph
+    // listed over all time, none were missed. Only the others are read commit by commit, to sort
+    // their author dates into the windows, as GitHub's graph does.
+    const warn = (key: string) => (err: unknown) =>
+      log(`warning: could not count your commits in ${repos[key].nameWithOwner}: ${err instanceof Error ? err.message : String(err)}`);
+    type Branches<T> = Record<string, { defaultBranchRef: { target: T } | null } | null>;
+    const inHistory: Record<string, number> = {};
+    const total = async (batch: string[]) => {
+      const data = await client.query<Branches<{ history?: { totalCount: number } }>>(
+        `query($id: ID!) {\n${batch.map((k, i) => `r${i}: ${repoRef(k)} { defaultBranchRef { target { ... on Commit { history(author: { id: $id }) { totalCount } } } } }`).join('\n')}\n}`,
+        { id: user.id },
+      );
+      for (const [i, key] of batch.entries()) inHistory[key] = data[`r${i}`]?.defaultBranchRef?.target.history?.totalCount ?? 0;
+    };
+    const batches = await inBatches(scanned, 20, async (batch) => [batch]);
+    // A big repo, searched for your commits, can make its whole batch fail: then one at a time,
+    // and a repo that still fails keeps GitHub's count.
+    await inParallel(batches, 4, (batch) =>
+      total(batch).catch(async () => {
+        for (const key of batch) await total([key]).catch(warn(key));
+      }),
+    );
+    const listed = (key: string) => allTime.reduce((n, w) => n + (w.byRepo[key]?.commits ?? 0), 0);
+    const missed = scanned.filter((k) => (inHistory[k] ?? 0) > listed(k));
+
     const windows = [last12Months, ...allTime].map((w) => ({ w, from: Date.parse(w.from), to: Date.parse(w.to) }));
     type History = { nodes: { authoredDate: string }[]; pageInfo: PageInfo };
-    type Branches = Record<string, { defaultBranchRef: { target: { history?: History } } | null } | null>;
     const history = (after: string | null) =>
       `defaultBranchRef { target { ... on Commit { history(first: 100, after: ${after ? JSON.stringify(after) : 'null'}, author: { id: $id }) {
         nodes { authoredDate } pageInfo { hasNextPage endCursor } } } } }`;
     let found = 0;
-    const scan = async (batch: string[]) => {
-      const data = await client.query<Branches>(
-        `query($id: ID!) {\n${batch.map((k, i) => `r${i}: ${repoRef(k)} { ${history(null)} }`).join('\n')}\n}`,
-        { id: user.id },
-      );
-      for (const [i, key] of batch.entries()) {
-        const dates: number[] = [];
-        let page = data[`r${i}`]?.defaultBranchRef?.target.history;
-        while (page) {
-          dates.push(...page.nodes.map((n) => Date.parse(n.authoredDate)));
-          if (!page.pageInfo.hasNextPage) break;
-          const next: Branches = await client.query(`query($id: ID!) { r: ${repoRef(key)} { ${history(page.pageInfo.endCursor)} } }`, {
+    for (const key of missed) {
+      const dates: number[] = [];
+      try {
+        for (let after: string | null = null; ; ) {
+          const data: Branches<{ history?: History }> = await client.query(`query($id: ID!) { r: ${repoRef(key)} { ${history(after)} } }`, {
             id: user.id,
           });
-          page = next.r?.defaultBranchRef?.target.history;
+          const page = data.r?.defaultBranchRef?.target.history;
+          if (!page) break;
+          dates.push(...page.nodes.map((n) => Date.parse(n.authoredDate)));
+          if (!page.pageInfo.hasNextPage) break;
+          after = page.pageInfo.endCursor;
         }
-        for (const { w, from, to } of windows) {
-          const added = addHistoryCommits(w, key, dates.filter((d) => d >= from && d <= to).length);
-          if (w !== last12Months) found += added;
-        }
+      } catch (err) {
+        warn(key)(err);
+        continue;
       }
-    };
-    await inBatches(scanned, 20, async (batch) => {
-      try {
-        await scan(batch);
-      } catch {
-        // A big repo, searched for your commits, can make its whole batch fail: then one at a time,
-        // and a repo that still fails keeps GitHub's count. Counting again adds nothing twice.
-        for (const key of batch) {
-          await scan([key]).catch((err) =>
-            log(`warning: could not count your commits in ${repos[key].nameWithOwner}: ${err instanceof Error ? err.message : String(err)}`),
-          );
-        }
+      for (const { w, from, to } of windows) {
+        const added = addHistoryCommits(w, key, dates.filter((d) => d >= from && d <= to).length);
+        if (w !== last12Months) found += added;
       }
-      return [];
-    });
-    log(`History: ${scanned.length} repo(s) scanned, ${found} commit(s) GitHub's graph missed`);
+    }
+    log(`Retroactive: ${scanned.length} repo(s) checked, ${missed.length} read, ${found} commit(s) GitHub's graph missed`);
   }
 
   // Stars received in the last 12 months: stargazers newest first, until one is older than the window.
