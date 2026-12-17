@@ -150,6 +150,16 @@ export const PALETTE = {
       text: { bright: '#05d9e8', dark: '#007c89' },
     },
   },
+  // Classic: a deep pink on a light page, so it reads as text, and a neon one on a dark page. Display:
+  // lit pink LEDs; the light shade is deep enough to read on white and on a dark page, for the cards
+  // left without a panel.
+  pink: {
+    classic: {
+      light: { accent: '#c41f62', heat: ['#ffc2d8', '#ff7fa8', '#c41f62', '#8a1048'], highlight: '#a61e4d' },
+      dark: { accent: '#ff7ac6', heat: ['#4a1030', '#8f1a4a', '#c41f62', '#ff9ed8'], highlight: '#ff7ac6' },
+    },
+    display: { bright: '#ff7ac6', shine: '#ffe6f4', panel: '#12060f', dark: '#c41f62', deep: '#8a1048', unlit: 0.1 },
+  },
 } satisfies Record<string, Colour>;
 
 /** A colour other than github's own. */

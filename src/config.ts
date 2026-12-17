@@ -37,7 +37,7 @@ export interface Config {
   look: {
     /** classic: GitHub-style cards. oled: displays of square pixels. dotmatrix: of round LEDs, over the unlit ones. floating: round LEDs alone. */
     style: Style;
-    /** github: GitHub's own blue and greens. amber, green, purple, cyan, red, blue, cyber: everything that highlights in that colour. */
+    /** github: GitHub's own blue and greens. amber, green, purple, cyan, red, blue, cyber, pink: everything that highlights in that colour. */
     color: Color;
     animations: boolean;
     /**
