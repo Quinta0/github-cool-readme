@@ -2,7 +2,7 @@
 # Names and defaults every step uses.
 
 TOOL_REPO="Quinta0/github-cool-readme"
-REF="${COOL_README_REF:-176fd3be9e4707206914e7a9761042f0f350a559}"   # the action's commit the workflow pins; move it by hand after reviewing a newer one
+REF="${COOL_README_REF:-5b1e7db8bfc960e43e8afae7349eeadcd32e95a0}"   # the action's commit the workflow pins; move it by hand after reviewing a newer one
 WORKFLOW=".github/workflows/cool-readme.yml"
 CONFIG="cool-readme.yml"
 OUT="stats"        # where workflows from before the cards branch commit the cards
