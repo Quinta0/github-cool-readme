@@ -55,7 +55,7 @@ The summary's ring is your share of active days; `ring: github` under `cards: su
 </picture>
 </p>
 
-With `color: amber`, `green`, `purple`, `cyan`, `red`, `blue` or `cyber`, the weekly bars, the streaks highlight, the summary's ring and the about card's marked words take that colour.
+With `color: amber`, `green`, `purple`, `cyan`, `red`, `blue`, `cyber` or `pink`, the weekly bars, the streaks highlight, the summary's ring and the about card's marked words take that colour.
 
 ```yaml
 show: [streaks, weekly]
@@ -77,7 +77,7 @@ look:
 
 ## Dot matrix, floating and OLED cards
 
-The same numbers as pinball-style displays: big readable text in a dot font, one item at a time with pinball transitions. `style: dotmatrix` draws them in round LEDs over a faint grid of unlit ones; `style: floating` in the same round LEDs with no grid, so they float on the panel or the page; `style: oled` in square pixels. Their colour is GitHub's (the default), amber, green, purple, cyan, red, blue or cyber, on a transparent background or a colour of your own.
+The same numbers as pinball-style displays: big readable text in a dot font, one item at a time with pinball transitions. `style: dotmatrix` draws them in round LEDs over a faint grid of unlit ones; `style: floating` in the same round LEDs with no grid, so they float on the panel or the page; `style: oled` in square pixels. Their colour is GitHub's (the default), amber, green, purple, cyan, red, blue, cyber or pink, on a transparent background or a colour of your own.
 
 **Amber**, on a dark panel: the orange of a plasma display.
 
@@ -161,11 +161,12 @@ look:
 ## Where the numbers come from
 
 - Commits, pull requests, issues, reviews: GitHub's contributions API, with the same rules as the contribution graph on your profile. Without the token's `read:user` scope it hides private work.
+- With `count: retroactive: true`, old commits made with an email you added to GitHub later count too: GitHub's graph only credits a commit to you if its email was on your account when it was pushed. They're counted on the default branch of every repo you own, collaborate on or reach through an organization, and every repo you contributed to, by every email on your account now; for each repo the higher count is used. Forks don't count, and the repos `private` and `orgs` leave out aren't looked at.
 - Notable contributions: your list of pull requests.
 - Stars: the current total on your repos (forks left out), and how many of those were given in the last 12 months.
 - Downloads: each of your releases' files counts its downloads, for all time. Deleting a release, or a file, takes its downloads with it.
 - An action's users: GitHub's code search, for other people's workflows that name it (`owner/repo`). It only sees public repos, and is approximate; the 20 most starred of your actions are counted.
-- Active days, weekly rhythm, streaks: your contribution calendar. The `count` settings can't filter it.
+- Active days, weekly rhythm, streaks: your contribution calendar. The `count` settings can't filter it, nor add the commits `retroactive` finds.
 
 Repos you can no longer access (e.g. a former employer's) can't be counted.
 
@@ -207,10 +208,11 @@ show: [summary, languages, contributions, weekly]   # the cards, in README order
 count:
   private: true           # private repos in the numbers
   orgs: true              # repos of organizations you belong to
+  retroactive: false      # also count old commits made with an email you added to GitHub later (slower)
 
 look:
   style: classic          # classic, oled (square pixels), dotmatrix (round LEDs) or floating (round LEDs, no grid)
-  color: github           # GitHub's blue and greens; amber, green, purple, cyan, red, blue or cyber: what highlights
+  color: github           # GitHub's blue and greens; amber, green, purple, cyan, red, blue, cyber or pink: what highlights
   animations: true        # false: still cards
   background: none        # the page shows through (amber and green go darker on light pages), or a colour
                           # without #, like 030506: the same for every viewer, the text in shades that suit it

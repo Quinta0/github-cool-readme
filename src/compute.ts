@@ -2,7 +2,7 @@
 // works out its own (its data.ts), from what they share: which repos count, and notes for you.
 import { CARD_DEFS, type CardDefs } from './cards/index.ts';
 import type { Config } from './config.ts';
-import { repoKey } from './repos.ts';
+import { countable, repoKey } from './repos.ts';
 import type { Snapshot } from './types.ts';
 
 /** What every card's data is worked out from. */
@@ -34,10 +34,7 @@ export function compute(snapshot: Snapshot, config: Config): Model {
 
   const included = (key: string): boolean => {
     const repo = snapshot.repos[key];
-    if (!repo) return false;
-    if (!include.private && repo.isPrivate) return false;
-    if (!include.orgs && repo.ownerIsOrg && snapshot.orgs.includes(repo.owner.toLowerCase())) return false;
-    return true;
+    return !!repo && countable(repo, snapshot.orgs, include);
   };
 
   const known = (refs: string[], setting: string): Set<string> => {

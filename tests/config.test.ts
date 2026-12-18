@@ -14,7 +14,7 @@ describe('config', () => {
 
   it('merges settings over the defaults', () => {
     const c = parseConfig('count:\n  orgs: false\ncards:\n  languages:\n    repos:\n      big: 0.5\n');
-    expect(c.count).toEqual({ private: true, orgs: false });
+    expect(c.count).toEqual({ private: true, orgs: false, retroactive: false });
     expect(c.cards.languages.count).toBe(6);
     expect(c.cards.languages.repos).toEqual({ big: 0.5 });
     expect(c.look).toEqual(DEFAULT_CONFIG.look);
@@ -56,7 +56,7 @@ describe('config', () => {
     expect(() => parseConfig('cards:\n  languages:\n    count: six\n')).toThrow('"cards.languages.count" must be a positive whole number');
     expect(() => parseConfig('cards:\n  languages:\n    repos:\n      a: -1\n')).toThrow('cards.languages.repos');
     expect(() => parseConfig('look:\n  style: fancy\n')).toThrow('"look.style" must be "classic", "oled", "dotmatrix" or "floating"');
-    expect(() => parseConfig('look:\n  color: pink\n')).toThrow('"look.color" must be "github", "amber", "green", "purple", "cyan", "red", "blue" or "cyber"');
+    expect(() => parseConfig('look:\n  color: orange\n')).toThrow('"look.color" must be "github", "amber", "green", "purple", "cyan", "red", "blue", "cyber" or "pink"');
     expect(() => parseConfig('look:\n  background: pink\n')).toThrow('"look.background" must be none or a colour like 030506');
     expect(() => parseConfig('look:\n  background: #030506\n')).toThrow('without #');
     expect(() => parseConfig('cards:\n  summary:\n    ring: octocat\n')).toThrow('"cards.summary.ring" must be "percent" or "github"');
@@ -104,7 +104,7 @@ describe('the settings from before v1.5', () => {
     );
     expect(c.user).toBe('octo');
     expect(c.show).toEqual(['weekly', 'summary']);
-    expect(c.count).toEqual({ private: true, orgs: false });
+    expect(c.count).toEqual({ private: true, orgs: false, retroactive: false });
     expect(c.look).toEqual({ style: 'classic', color: 'github', animations: false, background: 'none', border: true });
     expect(c.cards.summary.ring).toBe('github');
     // Left out was the same as a weight of 0, and wins over a weight.

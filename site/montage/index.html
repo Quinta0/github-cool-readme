@@ -34,7 +34,7 @@ const eo = (x) => (x = cl(x)) >= 1 ? 1 : 1 - Math.pow(2, -10 * x);        // exp
 const ei = (x) => (x = cl(x)) <= 0 ? 0 : Math.pow(2, 10 * x - 10);         // expo in
 const eio = (x) => (x = cl(x)) < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const N = (style, color, card, mode = 'dark') => { const n = `${style}-${color}-${card}-${mode}`; need.add(n); return n; };
-const HEX = { github: '#3fb950', amber: '#f0a020', green: '#39d353', purple: '#a371f7', cyan: '#39c5cf', red: '#f85149', blue: '#58a6ff', cyber: '#ff2a6d' };
+const HEX = { github: '#3fb950', amber: '#f0a020', green: '#39d353', purple: '#a371f7', cyan: '#39c5cf', red: '#f85149', blue: '#58a6ff', cyber: '#ff2a6d', pink: '#ff7ac6' };
 
 function div(cls, html = '') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; }
 function card(name, width, start) {
@@ -180,7 +180,7 @@ function build(take) {
   for (const [c, label] of [['languages', 'Languages'], ['contributions', 'Contributions'], ['weekly', 'Weekly rhythm'], ['streaks', 'Streaks'], ['about', 'About you'], ['downloads', 'Most downloaded']]) { show(t, .72, N('classic', 'github', c), label); t += .58; }
   // D: 4 styles, each with its own cards and colours
   t += .02;
-  slam(t - .05, t + .7, '4 styles. 8 colours.', 170);
+  slam(t - .05, t + .7, '4 styles. 9 colours.', 170);
   t += .6;
   const looks = [
     ['classic', 'classic', [['github', 'summary'], ['purple', 'languages'], ['amber', 'streaks']]],
