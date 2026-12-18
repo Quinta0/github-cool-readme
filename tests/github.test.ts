@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createClient, GitHubError } from '../src/github.ts';
+import { createClient, GitHubError, parsePackages } from '../src/github.ts';
 
 type Answer = Response | Error;
 
@@ -135,5 +135,22 @@ describe('GitHub client', () => {
     const { client } = setup([ok({ user: null }, { errors: [{ type: 'FORBIDDEN', message: 'SAML enforcement', path: ['org'] }] })]);
     expect(await client.query('q')).toEqual({ user: null });
     expect(client.warnings).toEqual(['SAML enforcement (at org)']);
+  });
+});
+
+describe('package downloads from the packages tab', () => {
+  const item = (name: string, repo: string, count: string) => `<li class="Box-row">
+    <a class="text-bold" title="${name}" href="/users/me/packages/container/package/${name}">${name}</a>
+    in <strong><a class="Link--secondary" href="/${repo}">${repo}</a></strong>
+    <span><svg class="octicon octicon-download"><path d="M2"></path></svg>
+        ${count}
+      </span></li>`;
+
+  it('reads each package, its repo and its rounded count', () => {
+    const html = `<ul>${item('a', 'me/Alpha', '888')}${item('b', 'me/beta', '1.47k')}<li>no package</li></ul>`;
+    expect(parsePackages(html)).toEqual([
+      { id: '/users/me/packages/container/package/a', repo: 'me/alpha', downloads: 888 },
+      { id: '/users/me/packages/container/package/b', repo: 'me/beta', downloads: 1470 },
+    ]);
   });
 });

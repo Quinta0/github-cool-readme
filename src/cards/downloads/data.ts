@@ -1,11 +1,11 @@
-// The downloads card's entries: your public repos most downloaded, by release downloads and, for an
+// The downloads card's entries: your public repos most downloaded, by release and package (container image) downloads and, for an
 // action, the other people's repos whose workflows use it. Both count as one each.
 import type { Counted } from '../../compute.ts';
 
 export interface DownloadedRepo {
   /** Its name, without your login. */
   name: string;
-  /** Its release assets' downloads, all time. */
+  /** Its release assets' and packages' downloads, all time. */
   downloads: number;
   /** Other people's public repos that use it in a workflow, when it's an action. */
   users: number;

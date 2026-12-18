@@ -62,7 +62,7 @@ export interface Snapshot {
   ownedRepos: string[];
   /** Stars your repos received in the last 12 months (and still have). */
   recentStars: Record<string, number>;
-  /** Your public repos' release downloads: every asset's count, added up. Only repos with any. */
+  /** Your public repos' downloads: every release asset's count and every package's, added up. Only repos with any. */
   downloads: Record<string, number>;
   /** Your public actions: how many other people's repos use each in a workflow (code search). Only those with any. */
   actionUsers: Record<string, number>;

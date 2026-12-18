@@ -1,6 +1,6 @@
 import type { Config } from './config.ts';
 import { countable, repoKey } from './repos.ts';
-import { GitHubError, fetchDataUri, type Client } from './github.ts';
+import { GitHubError, fetchDataUri, fetchPackageDownloads, type Client } from './github.ts';
 import type { ContributionWindow, PullRequest, PullRequestState, Repo, RepoCounts, Snapshot } from './types.ts';
 
 // Commits, pull requests, issues, reviews and the calendar come from GitHub's contributions API,
@@ -424,6 +424,12 @@ export async function collect(client: Client, config: Config, log: (msg: string)
     return [];
   });
 
+  // Package downloads (container pulls among them), added to their repo's release downloads.
+  // Public repos only, as the releases are.
+  for (const [key, count] of Object.entries(await fetchPackageDownloads(login, log))) {
+    if (repos[key] && !repos[key].isPrivate && ownedRepos.includes(key)) downloads[key] = (downloads[key] ?? 0) + count;
+  }
+
   // Your actions' users: other people's repos whose workflows name them, from code search. It's
   // public repos only, and allows 10 searches a minute, so the most starred actions go first.
   const actionUsers: Record<string, number> = {};
@@ -439,8 +445,8 @@ export async function collect(client: Client, config: Config, log: (msg: string)
       log(`warning: could not count the users of ${repos[key].nameWithOwner}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  if (withReleases.length || actions.length) {
-    log(`Downloads: ${Object.keys(downloads).length} repo(s) with release downloads, ${Object.keys(actionUsers).length} action(s) in use`);
+  if (Object.keys(downloads).length || actions.length) {
+    log(`Downloads: ${Object.keys(downloads).length} repo(s) with release or package downloads, ${Object.keys(actionUsers).length} action(s) in use`);
   }
 
   // Avatars of the owners most likely to be on the contributions card: the most starred, plus pins.

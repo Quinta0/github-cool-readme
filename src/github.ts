@@ -141,6 +141,54 @@ export function createClient(token: string, log: (msg: string) => void = () => {
   return { query, rest, warnings, scopes: () => scopes };
 }
 
+/** "888", "1.47k", "2.1M" as a number. */
+function parseCompact(s: string): number {
+  const n = parseFloat(s.replace(/,/g, ''));
+  const unit = s.slice(-1).toLowerCase();
+  return Math.round(n * (unit === 'k' ? 1e3 : unit === 'm' ? 1e6 : 1));
+}
+
+/**
+ * Packages from one page of a profile's packages tab: the repo each is in (as a repo key) and its
+ * downloads. Packages in no repo are left out.
+ */
+export function parsePackages(html: string): { id: string; repo: string; downloads: number }[] {
+  const found = [];
+  for (const item of html.split('<li').slice(1)) {
+    const id = item.match(/href="(\/(?:users|orgs)\/[^"]+\/packages\/[^"]+\/package\/[^"]+)"/)?.[1];
+    const repo = item.match(/in <strong><a[^>]*href="\/([^"/]+\/[^"/]+)"/)?.[1];
+    const count = item.match(/octicon-download[\s\S]*?<\/svg>\s*([\d.,]+[kKmM]?)\s*</)?.[1];
+    if (id && repo && count) found.push({ id, repo: repo.toLowerCase(), downloads: parseCompact(count) });
+  }
+  return found;
+}
+
+/**
+ * Your public packages' downloads (container images' pulls among them), added up by repo. The API
+ * has no such count, so it's read from your profile's packages tab, or {} if that can't be had.
+ */
+// ponytail: scrapes github.com's HTML, rounded above 1k (1.47k); switch to an API if GitHub adds one.
+export async function fetchPackageDownloads(login: string, log: (msg: string) => void = () => {}): Promise<Record<string, number>> {
+  const byRepo: Record<string, number> = {};
+  const seen = new Set<string>();
+  try {
+    for (let page = 1; page <= 20; page++) {
+      const url = `https://github.com/${encodeURIComponent(login)}?tab=packages&page=${page}`;
+      const res = await fetch(url, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) throw new Error(`${res.status} from ${url}`);
+      const found = parsePackages(await res.text()).filter((p) => !seen.has(p.id));
+      if (!found.length) break;
+      for (const p of found) {
+        seen.add(p.id);
+        byRepo[p.repo] = (byRepo[p.repo] ?? 0) + p.downloads;
+      }
+    }
+  } catch (err) {
+    log(`warning: could not count package downloads: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return byRepo;
+}
+
 /** An image as a data: URI, or null if it can't be had (the card then goes without it). */
 export async function fetchDataUri(url: string): Promise<string | null> {
   try {
